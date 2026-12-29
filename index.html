@@ -1,0 +1,79 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Для тебя</title>
+<body style="margin:0;background:#000;height:100vh;display:flex;align-items:center;justify-content:center">
+<canvas id="c" width="630" height="768" style="max-width:100vw;max-height:100vh"></canvas>
+<script>
+const C=105,R=96,W="Venom ",g=document.getElementById("c").getContext("2d");
+const Z=new Float32Array(C*R),L=new Float32Array(C*R),K=new Uint8Array(C*R);
+const COL=[[200,0,12],[255,110,100],[255,190,90],[110,10,20]];
+const P=[];  // точки: x,y,z,яркость,цвет
+let bl=0,sp=0,k=0;
+function put(x,y,z,l,c){
+  // поворот цветка и проекция на сетку
+  const x1=x*Math.cos(sp)+z*Math.sin(sp), z1=-x*Math.sin(sp)+z*Math.cos(sp);
+  const y2=y*Math.cos(-.3)-z1*Math.sin(-.3), z2=y*Math.sin(-.3)+z1*Math.cos(-.3);
+  let X=C/2+x1*C*.47, Y=R/2+1-y2*C*.47*.75;
+  if(k>0){const n=P.length++; X+=Math.sin(n*12.9)*k*k*3+k*3; Y+=Math.sin(n*78.2)*k*k*3-k*4;}
+  X|=0; Y|=0;
+  if(X<0||Y<0||X>=C||Y>=R) return;
+  const i=Y*C+X;
+  if(z2>Z[i]){Z[i]=z2;L[i]=l;K[i]=c;}
+}
+function flower(){
+  for(let p=0;p<6;p++){
+    const front=p%2, a=Math.PI/2+Math.PI*p/3, th=1.5-(1.5-(front?.5:.3))*bl;
+    for(let i=0;i<110;i++){
+      const u=.03+.97*i/109, w=(front?.34:.24)*Math.pow(Math.sin(Math.PI*Math.pow(u,.72)),.9);
+      for(let j=0;j<60;j++){
+        const v=j/29.5-1, rad=u*Math.cos(th)+.12*bl*u**3, side=v*w;
+        const h=u*Math.sin(th)-.5*bl*u**4+.16*v*v*u+.025*Math.sin(u*28)*v**4;
+        let l=(.25+.6*u**.8)*(.8+.2*Math.cos(v*17*(1-.3*u)));
+        if(Math.abs(v)<.06*(1.2-u)) l=1.25;
+        if(u<.55&&Math.sin(u*71+v*13)*Math.sin(v*29-u*17)>.72) l=.08;
+        put(rad*Math.cos(a)-side*Math.sin(a), rad*Math.sin(a)+side*Math.cos(a), h, l, 0);
+      }
+    }
+  }
+  if(bl>.4){
+    const grow=Math.min(1,(bl-.4)/.6);
+    for(let s=0;s<7;s++){
+      const a=.35+s*Math.PI/3, r=s<6?.46:.12, h=s<6?.72:.95;
+      let x,y,z;
+      for(let i=0;i<120;i++){
+        const t=i/119;
+        x=r*Math.cos(a)*t*grow; z=h*t*grow;
+        y=((r*Math.sin(a)-.1)*t-.18*Math.sin(Math.PI*t/1.3))*grow;
+        put(x,y,z,.9,1);
+      }
+      for(let i=0;i<60;i++) put(x+Math.sin(i*7)*.04,y+Math.sin(i*13)*.028,z+Math.sin(i*3)*.02,1,2);
+    }
+  }
+  for(let i=0;i<300;i++){const t=i/299; put(.05*t,-1.3*t,-.5*t,.5,3);}
+}
+const start=performance.now();
+function draw(){
+  const t=((performance.now()-start)/1000)%15;
+  bl=Math.min(1,t/4); bl=bl*bl*(3-2*bl);
+  sp=.4*Math.sin(t*.6); k=Math.max(0,t-11); P.length=0;
+  Z.fill(-9); L.fill(0);
+  flower();
+  g.fillStyle="#000"; g.fillRect(0,0,630,768);
+  g.font="bold 10px monospace"; g.textAlign="center"; g.textBaseline="middle";
+  const fade=Math.max(0,1-k/3.5);
+  for(let y=0;y<R;y++) for(let x=0;x<C;x++){
+    const i=y*C+x;
+    if(Z[i]<=-9) continue;
+    let edge=false;
+    if(!k) for(const n of [i-1,i+1,i-C,i+C]) if(Z[i]-(Z[n]??-9)>.07) edge=true;
+    const c=COL[K[i]].map(v=>Math.min(255,v*L[i]*(edge?1.3:1)+(edge?55:0))*fade|0);
+    g.fillStyle="rgb("+c+")";
+    g.fillText(W[(x+y*3)%W.length],x*6+3,y*8+4);
+  }
+  g.font="bold 20px monospace"; g.fillStyle="#aaa";
+  g.fillText("Venom".slice(0,t*8|0),315,30);
+  requestAnimationFrame(draw);
+}
+draw();
+</script>
